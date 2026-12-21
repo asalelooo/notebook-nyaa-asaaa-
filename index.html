@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>catatan nya asaa</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --sky-top: #16182c;
+      --sky-mid: #282346;
+      --sky-low: #3a2d54;
+      --paper-bg: #fbf6f2;
+      --paper-line: rgba(120, 104, 148, 0.14);
+      --ink: #2b2638;
+      --ink-soft: #675e7d;
+      --accent: #c084fc;
+      --accent-soft: rgba(192, 132, 252, 0.16);
+      --ribbon: #e879a8;
+    }
+
+    body.warm-mode {
+      --sky-top: #251926;
+      --sky-mid: #3a2433;
+      --sky-low: #4b313e;
+      --paper-bg: #fdf6ec;
+      --paper-line: rgba(145, 112, 92, 0.14);
+      --ink: #332722;
+      --ink-soft: #756158;
+      --accent: #f4a261;
+      --accent-soft: rgba(244, 162, 97, 0.18);
+      --ribbon: #d97777;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: linear-gradient(170deg, var(--sky-top) 0%, var(--sky-mid) 54%, var(--sky-low) 100%);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      transition: background 0.7s ease;
+    }
+
+    #fireflyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 2;
+      width: 92%;
+      max-width: 440px;
+      margin: 18px auto 98px;
+      perspective: 1100px;
+    }
+
+    /* Header kontrol */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      color: #f8f5ff;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ribbon);
+      box-shadow: 0 0 10px var(--ribbon);
+    }
+
+    .controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #f5f3ff;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .chip-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Navigasi bab */
+    .chapter-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .chap-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(248, 245, 255, 0.8);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 4px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chap-btn.active {
+      background: var(--paper-bg);
+      color: var(--ink);
+      border-color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Buku 3D */
+    .book-frame {
+      position: relative;
+      background: var(--paper-bg);
+      border-radius: 6px 24px 24px 6px;
+      padding: 24px 20px 24px 28px;
+      box-shadow:
+        -8px 0 0 #8f72b8,
+        -13px 4px 0 #5b467a,
+        0 22px 44px rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      overflow: hidden;
+      transition: transform 0.28s ease, opacity 0.24s ease;
+    }
+
+    body.warm-mode .book-frame {
+      box-shadow:
+        -8px 0 0 #b87c65,
+        -13px 4px 0 #7a4e3f,
+        0 22px 44px rgba(0, 0, 0, 0.42);
+    }
+
+    .book-frame.flip-next {
+      opacity: 0.45;
+      transform: translateX(-14px) rotateY(-4deg);
+    }
+
+    .book-frame.flip-prev {
+      opacity: 0.45;
+      transform: translateX(14px) rotateY(4deg);
+    }
+
+    /* Garis jilid & pita penanda */
+    .spine-crease {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 18px;
+      background: linear-gradient(90deg, rgba(45, 30, 68, 0.22), rgba(45, 30, 68, 0.03));
+      pointer-events: none;
+    }
+
+    .bookmark-ribbon {
+      position: absolute;
+      top: 0;
+      right: 22px;
+      width: 24px;
+      height: 54px;
+      background: var(--ribbon);
+      border-bottom-left-radius: 10px;
+      border-bottom-right-radius: 10px;
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.16);
+      pointer-events: none;
+    }
+
+    .page-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-right: 34px;
+    }
+
+    .page-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .page-counter {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .page-scroll {
+      max-height: 58vh;
+      overflow-y: auto;
+      padding-right: 6px;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 29px,
+        var(--paper-line) 30px
+      );
+      scrollbar-width: thin;
+    }
+
+    .page-scroll p {
+      font-size: 14.2px;
+      line-height: 30px;
+      color: var(--ink);
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .page-scroll p:last-child {
+      margin-bottom: 6px;
+    }
+
+    /* Footer navigasi halaman */
+    .pager {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .nav-btn:not(:disabled):active {
+      transform: scale(0.97);
+    }
+
+    /* Dock musik lembut */
+    .audio-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92%, 440px);
+      background: rgba(25, 23, 44, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .play-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--ribbon);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .dock-text {
+      flex: 1;
+      min-width: 0;
+      color: #f8f5ff;
+    }
+
+    .dock-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-sub {
+      font-size: 10.5px;
+      color: rgba(248, 245, 255, 0.68);
+    }
+
+    .dock-state {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffd6e9;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireflyCanvas"></canvas>
+
+  <div class="shell">
+    <div class="top-bar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>dear diary</span>
+      </div>
+      <div class="controls">
+        <button class="chip-btn" id="modeBtn" type="button">Kertas Hangat</button>
+        <button class="chip-btn" id="fxBtn" type="button">Cahaya: On</button>
+      </div>
+    </div>
+
+    <nav class="chapter-nav" aria-label="Pilih bagian diary">
+      <button class="chap-btn active" data-page="0" type="button">I. Lelah</button>
+      <button class="chap-btn" data-page="1" type="button">II. Rumah</button>
+      <button class="chap-btn" data-page="2" type="button">III. Diri &amp; Doa</button>
+      <button class="chap-btn" data-page="3" type="button">IV. Harapan</button>
+    </nav>
+
+    <article class="book-frame" id="bookFrame">
+      <div class="spine-crease"></div>
+      <div class="bookmark-ribbon"></div>
+
+      <div class="page-meta">
+        <h1 class="page-title" id="pageTitle">Bagian I · Menahan Sendiri</h1>
+        <span class="page-counter" id="pageCounter">1 / 4</span>
+      </div>
+
+      <div class="page-scroll" id="pageScroll"></div>
+    </article>
+
+    <div class="pager">
+      <button class="nav-btn" id="prevBtn" type="button">← Sebelumnya</button>
+      <button class="nav-btn" id="nextBtn" type="button">Berikutnya →</button>
+    </div>
+  </div>
+
+  <div class="audio-dock">
+    <button class="play-btn" id="playBtn" type="button" aria-label="Putar melodi lembut">▶</button>
+    <div class="dock-text">
+      <div class="dock-title">Senandung Tenang (Bawaan)</div>
+      <div class="dock-sub" id="dockSub">Geser kiri/kanan buat pindah halaman</div>
+    </div>
+    <span class="dock-state" id="dockState">OFF</span>
+  </div>
+
+  <script>
+    const PAGES = [
+      {
+        title: "Bagian I · Menahan Sendiri",
+        paragraphs: [
+          "capek yaa, ternyata menjadi diri sendiri dengan segala hal yang harus dihadapi itu tidak semudah yang orang lain lihat. apa-apa harus dilakukan sendiri, menghadapi semuanya sendiri, bahkan untuk sekadar mengadu dan menceritakan apa yang sedang dirasakan pun rasanya tidak punya tempat. terkadang aku hanya ingin didengarkan tanpa harus menjelaskan panjang lebar, ingin dimengerti tanpa harus memohon, dan ingin seseorang menyadari bahwa sebenarnya aku sedang tidak baik-baik saja.",
+          "lama-kelamaan aku mulai terbiasa dengan keadaan seperti ini. terbiasa menyimpan semuanya sendiri, terbiasa menahan keinginan, terbiasa mengalah, dan terbiasa berpura-pura seolah tidak ada apa-apa. padahal, jauh di dalam diriku, ada begitu banyak hal yang ingin aku ceritakan. ada banyak keinginan yang ingin aku capai, tetapi rasanya satu per satu harus kembali aku pendam. entah apa yang sebenarnya sedang terjadi dengan diriku sendiri, sampai-sampai rasanya sesakit ini menjalani hari-hari yang seharusnya bisa aku nikmati.",
+          "terkadang aku melihat kehidupan orang lain dan diam-diam merasa iri. bukan karena aku tidak senang melihat kebahagiaan mereka, tetapi ada bagian dari diriku yang juga menginginkan kehidupan seperti itu. kehidupan yang penuh kehangatan, keluarga yang saling memperhatikan, tempat pulang yang nyaman, dan sosok yang bisa dijadikan tempat bercerita tanpa takut dihakimi. aku juga ingin merasakan hal-hal sederhana seperti itu. tetapi, mau bagaimana lagi? aku hanya bisa menjalani kehidupan yang sudah diberikan kepadaku, meskipun terkadang aku sendiri tidak tahu harus sekuat apa lagi untuk melewatinya."
+        ]
+      },
+      {
+        title: "Bagian II · Tentang Rumah & Luka",
+        paragraphs: [
+          "apalagi jika membicarakan tentang keluarga yang harmonis. sebenarnya, di mana aku bisa menemukan kehangatan seperti itu? kapan aku bisa merasakan kasih sayang yang tulus dari sosok orang tua? kapan keberadaanku bisa benar-benar dianggap? kapan aku bisa merasa bahwa diriku juga berharga di mata mereka?",
+          "aku tidak meminta keluarga yang sempurna. aku hanya ingin sedikit perhatian, sedikit kepedulian, dan sedikit pengertian. aku ingin sesekali ditanya tentang bagaimana hariku, apa yang sedang aku pikirkan, atau apakah aku sedang menghadapi sesuatu yang berat. aku ingin merasakan bahwa ada seseorang yang benar-benar peduli dengan keadaanku, bukan hanya memperhatikan ketika aku melakukan kesalahan.",
+          "terkadang aku bingung, mengapa dari begitu banyak kebaikan yang sudah aku usahakan, semuanya seolah tidak berarti hanya karena satu kesalahan. seakan-akan segala hal baik yang pernah aku lakukan tidak pernah ada. yang terus diingat justru kesalahanku, bukan usaha dan perjuanganku selama ini. rasanya tidak adil ketika aku selalu berusaha melakukan yang terbaik, tetapi satu kekurangan membuat semuanya seolah hilang begitu saja.",
+          "yang paling menyakitkan adalah ketika aku mencoba mengeluhkan rasa sakit yang selama ini aku rasakan, tetapi respons yang aku dapatkan justru membuatku semakin enggan untuk bercerita. sejak saat itu, aku mulai berpikir bahwa mungkin lebih baik diam daripada harus menjelaskan perasaanku berkali-kali tetapi tetap tidak dimengerti. akhirnya, aku memilih menyimpan semuanya sendiri, meskipun sebenarnya aku juga ingin sekali didengarkan.",
+          "selama ini aku selalu berusaha menjadi seseorang yang berguna bagi orang-orang di sekitarku. aku ingin kehadiranku memiliki arti, aku ingin dianggap, dan aku ingin sisi baik dalam diriku diakui. aku tidak pernah benar-benar mengharapkan pujian yang berlebihan. terkadang, satu pengakuan sederhana saja sudah cukup membuatku merasa bahwa segala usaha yang aku lakukan tidak sia-sia.",
+          "aku sadar terkadang caraku untuk mendapatkan penerimaan dari orang lain bisa berlebihan. aku bisa melakukan banyak hal hanya agar keberadaanku diterima dan tidak dianggap sebagai seseorang yang tidak penting. selama itu masih dalam hal yang baik dan tidak merugikan orang lain, aku akan berusaha semampuku. tetapi, terkadang aku lupa bahwa diriku sendiri juga membutuhkan perhatian. aku terlalu sibuk berusaha membuat orang lain merasa nyaman sampai lupa bertanya apakah diriku sendiri sudah merasa nyaman dengan kehidupan yang sedang dijalani.",
+          "hari-hariku belakangan ini terasa begitu hampa. rasanya sulit menemukan semangat untuk menjalani semuanya. ada banyak pikiran yang memenuhi kepala, ada perasaan yang sulit dijelaskan, dan ada kelelahan yang tidak selalu bisa terlihat dari luar. aku sering kali terlihat baik-baik saja, padahal sebenarnya sedang berusaha keras untuk melewati hari-hari yang sangat rumit.",
+          "aku juga sering bertanya kepada diri sendiri, kapan keadaan ini akan berubah? kapan aku bisa menjalani kehidupan tanpa harus terus-menerus merasa terbebani oleh banyak hal? aku ingin sekali merasakan hari-hari yang tenang, tanpa terlalu banyak kekhawatiran, tanpa harus merasa bersalah hanya karena memiliki keinginan, dan tanpa harus merasa sendirian ketika sedang menghadapi kesulitan.",
+          "keluargaku sendiri terkadang terasa seperti orang-orang yang menjalani kehidupan masing-masing. seolah tidak terlalu peduli apakah aku sedang sakit, kesulitan, atau membutuhkan bantuan. pada akhirnya, aku kembali harus mencari jalan keluar sendiri. ketika menginginkan sesuatu, aku selalu memikirkannya berkali-kali. aku mempertimbangkan apakah aku pantas memintanya, apakah aku akan dianggap terlalu banyak keinginan, atau apakah permintaanku justru akan menjadi beban bagi keluarga.",
+          "padahal, tidak semua yang aku inginkan merupakan sesuatu yang berlebihan. terkadang ada kebutuhan yang memang penting untuk aku miliki. tetapi, aku lebih memilih mengumpulkan uang sendiri dan membelinya dengan hasil usahaku daripada harus terus merasa tidak enak ketika meminta. aku tidak ingin menuntut banyak hal. aku hanya ingin sesekali bisa memenuhi kebutuhanku tanpa harus merasa bersalah karena menginginkannya.",
+          "dan tentang pelukan hangat dari keluarga, entah kapan aku bisa merasakannya dengan tulus. aku sering membayangkan bagaimana rasanya memiliki tempat pulang yang benar-benar terasa seperti rumah. tempat di mana aku tidak perlu menyembunyikan kesedihan, tidak perlu takut bercerita, dan tidak perlu selalu terlihat kuat. tempat di mana aku bisa menjadi diriku sendiri tanpa merasa bahwa keberadaanku adalah sebuah kesalahan.",
+          "ada banyak hal yang sebenarnya ingin aku sampaikan kepada orang tuaku, tetapi sering kali semuanya hanya berakhir menjadi kata-kata yang tidak pernah terucap. aku ingin mereka tahu bahwa aku juga bisa merasa lelah, aku juga bisa terluka, dan aku juga membutuhkan perhatian. aku bukan seseorang yang selalu mampu menghadapi semuanya sendirian. meskipun selama ini aku terlihat bisa mengurus banyak hal sendiri, bukan berarti aku tidak membutuhkan mereka.",
+          "belum lagi dengan keadaan diriku yang sering kali dipenuhi kecemasan. pikiran-pikiran yang datang tanpa diminta terkadang membuatku sulit merasa tenang. ada saat-saat ketika rasa takut, panik, dan sesak terasa begitu mengganggu sampai aku sendiri kesulitan memahami apa yang sedang terjadi. semuanya terasa melelahkan, baik untuk pikiran maupun tubuhku. aku ingin sekali bisa menjalani hari dengan lebih tenang, tanpa terus-menerus dihantui oleh berbagai kekhawatiran.",
+          "sejujurnya, aku hanya membutuhkan seseorang yang bisa mengerti. seseorang yang mau mendengarkan tanpa langsung menyalahkan, seseorang yang tidak menganggap perasaanku berlebihan, dan seseorang yang bisa membuatku merasa bahwa aku tidak harus menghadapi semuanya sendirian.",
+          "aku tidak selalu membutuhkan solusi. terkadang aku hanya ingin didengarkan, ditemani, dan diyakinkan bahwa perasaanku juga penting. aku ingin sekali merasakan bagaimana rasanya menjadi seseorang yang diperhatikan tanpa harus melakukan sesuatu terlebih dahulu agar pantas mendapatkannya."
+        ]
+      },
+      {
+        title: "Bagian III · Untuk Diriku & Doa",
+        paragraphs: [
+          "untuk diriku sendiri, maaf karena selama ini aku terlalu sering mengabaikan perasaanmu. maaf karena kamu selalu dituntut untuk kuat, bahkan ketika sebenarnya kamu sudah sangat lelah. maaf karena kamu terlalu sibuk mencari pengakuan dari orang lain sampai terkadang lupa bahwa dirimu juga layak dihargai.",
+          "aku tidak tahu akan seperti apa kehidupanku ke depannya. aku juga tidak tahu kapan semua keadaan ini akan berubah. tetapi, aku masih ingin percaya bahwa suatu hari nanti aku bisa merasakan kehidupan yang lebih tenang. aku ingin memiliki rumah yang terasa hangat, orang-orang yang tulus menyayangiku, dan kehidupan yang tidak selalu membuatku merasa harus berjuang sendirian.",
+          "aku ingin suatu hari nanti bisa melihat kembali semua tulisan ini dan menyadari bahwa ternyata aku sudah melewati begitu banyak hal. semoga kelak aku tidak lagi harus menangis diam-diam hanya karena ingin dimengerti. semoga aku bisa menemukan kebahagiaan yang selama ini selalu aku bayangkan.",
+          "ya Allah, jika selama ini aku terlalu sering memendam semuanya sendiri, izinkan aku bertemu dengan orang-orang yang bisa menjadi tempat bercerita. berikan aku kekuatan untuk melewati hari-hari yang terasa berat ini. aku tidak meminta kehidupan yang sempurna, aku hanya ingin sedikit ketenangan, kasih sayang, dan kesempatan untuk merasakan bahagia tanpa harus selalu berpura-pura kuat.",
+          "aku juga ingin belajar menyayangi diriku sendiri, meskipun sampai hari ini aku masih sering kesulitan melakukannya."
+        ]
+      },
+      {
+        title: "Bagian IV · Sosok & Harapan",
+        paragraphs: [
+          "tentang sosok yang selama ini aku harapkan... ada satu hal lagi yang sering kali aku pikirkan, yaitu tentang sosok kakak yang sebenarnya sangat aku inginkan dalam hidupku. entah mengapa, terkadang aku begitu iri melihat orang lain yang memiliki kakak tempat mereka bercerita, bercanda, meminta pendapat, bahkan sekadar mengadu ketika sedang menghadapi masalah. mereka memiliki seseorang yang bisa dijadikan tempat bersandar ketika keadaan sedang tidak baik-baik saja.",
+          "aku juga ingin merasakan hal seperti itu. aku ingin memiliki sosok kakak yang bisa membuatku merasa aman, seseorang yang tidak hanya hadir ketika semuanya baik-baik saja, tetapi juga tetap ada ketika aku sedang berada di titik terendah. seseorang yang mau mendengarkan cerita-ceritaku, memahami perubahan suasana hatiku, menanyakan keadaanku, dan tidak membuatku merasa bahwa segala keluh kesahku adalah sebuah gangguan.",
+          "aku ingin punya seseorang yang bisa menasihatiku tanpa merendahkanku, menegurku tanpa membuatku merasa tidak berharga, dan membelaku ketika aku sedang kesulitan. aku ingin sesekali menjadi seseorang yang tidak harus selalu mengerti keadaan orang lain, karena ada seseorang yang juga mau mengerti keadaanku.",
+          "selain sosok kakak, aku juga sangat menginginkan seorang teman yang benar-benar bisa menerima diriku apa adanya. bukan hanya menerima sisi baikku, tetapi juga memahami kekuranganku, sifatku yang terkadang sensitif, pikiranku yang terlalu banyak, dan perasaanku yang mungkin tidak selalu mudah dimengerti.",
+          "aku ingin memiliki teman yang tidak membuatku merasa harus berusaha keras agar tetap dipertahankan. teman yang tidak hanya datang ketika membutuhkan sesuatu, tetapi juga mengingat keberadaanku ketika aku sedang tidak bisa memberikan apa-apa. aku ingin memiliki seseorang yang bisa diajak berbicara tentang hal-hal sederhana maupun cerita yang selama ini sulit aku ungkapkan kepada siapa pun.",
+          "aku tidak ingin terus-menerus merasa takut ditinggalkan hanya karena melakukan satu kesalahan. aku ingin sebuah pertemanan yang tidak mudah berubah hanya karena kesalahpahaman kecil. jika ada sesuatu yang tidak disukai, aku berharap bisa dibicarakan baik-baik, bukan saling menjauh tanpa memberikan kesempatan untuk menjelaskan.",
+          "terkadang aku memang bisa terlalu banyak berpikir, terlalu mudah merasa bersalah, atau terlalu berusaha menyenangkan orang lain. tetapi jauh di dalam diriku, aku hanya ingin merasa diterima. aku ingin tahu bagaimana rasanya memiliki seseorang yang tetap menghargai keberadaanku tanpa harus membuatku terus-menerus membuktikan bahwa aku pantas dijadikan teman.",
+          "aku ingin punya tempat untuk pulang dalam bentuk seseorang. seseorang yang bisa menjadi tempat bercerita ketika pikiranku terlalu ramai, tempat berbagi kebahagiaan ketika ada hal kecil yang membuatku senang, dan tempat mengadu ketika aku merasa tidak sanggup menghadapi sesuatu sendirian.",
+          "mungkin keinginanku terdengar sederhana bagi sebagian orang, tetapi bagiku hal-hal seperti itu sangat berarti. aku tidak meminta seseorang untuk selalu ada setiap detik, aku hanya ingin hubungan yang tulus, saling memahami, dan tidak membuat satu sama lain merasa sendirian.",
+          "aku berharap suatu hari nanti bisa bertemu dengan orang-orang yang tidak hanya mengenal namaku, tetapi juga mau mengenal diriku lebih dalam. orang-orang yang tidak buru-buru menilai, tidak menjadikan kekuranganku sebagai alasan untuk menjauh, dan tidak membuatku merasa bahwa menjadi diriku sendiri adalah sesuatu yang salah.",
+          "aku ingin merasakan kasih sayang yang tidak harus aku minta berkali-kali. aku ingin merasakan perhatian yang datang dengan tulus. aku ingin memiliki seseorang yang bisa membuatku berkata, \"akhirnya, aku punya tempat untuk bercerita.\"",
+          "entah kapan semua itu akan datang. untuk sekarang, aku masih belajar menjalani hari-hariku sambil berharap suatu saat nanti aku bisa menemukan hubungan yang selama ini aku impikan.",
+          "dan semoga, ketika hari itu tiba, aku juga sudah bisa memperlakukan diriku sendiri dengan lebih baik. aku ingin berhenti merasa bahwa aku harus mendapatkan penerimaan dari semua orang agar bisa merasa berharga.",
+          "aku hanya ingin diterima, dimengerti, dan disayangi tanpa harus kehilangan diriku sendiri.."
+        ]
+      }
+    ];
+
+    const pageTitle = document.getElementById("pageTitle");
+    const pageCounter = document.getElementById("pageCounter");
+    const pageScroll = document.getElementById("pageScroll");
+    const bookFrame = document.getElementById("bookFrame");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const chapBtns = document.querySelectorAll(".chap-btn");
+    const modeBtn = document.getElementById("modeBtn");
+    const fxBtn = document.getElementById("fxBtn");
+
+    let currentPage = 0;
+    let fxEnabled = true;
+
+    function renderPage(index, dir = 0) {
+      const safeIndex = Math.max(0, Math.min(PAGES.length - 1, index));
+      currentPage = safeIndex;
+      const data = PAGES[currentPage];
+
+      if (dir !== 0) {
+        bookFrame.classList.remove("flip-next", "flip-prev");
+        bookFrame.classList.add(dir > 0 ? "flip-next" : "flip-prev");
+      }
+
+      setTimeout(() => {
+        pageTitle.textContent = data.title;
+        pageCounter.textContent = `${currentPage + 1} / ${PAGES.length}`;
+        pageScroll.innerHTML = data.paragraphs.map((p) => `<p>${p}</p>`).join("");
+        pageScroll.scrollTop = 0;
+
+        chapBtns.forEach((btn, i) => {
+          btn.classList.toggle("active", i === currentPage);
+        });
+
+        prevBtn.disabled = currentPage === 0;
+        nextBtn.disabled = currentPage === PAGES.length - 1;
+
+        bookFrame.classList.remove("flip-next", "flip-prev");
+      }, dir === 0 ? 0 : 120);
+    }
+
+    prevBtn.addEventListener("click", () => renderPage(currentPage - 1, -1));
+    nextBtn.addEventListener("click", () => renderPage(currentPage + 1, 1));
+
+    chapBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = Number(btn.dataset.page);
+        renderPage(target, target >= currentPage ? 1 : -1);
+      });
+    });
+
+    // Swipe horizontal ringan untuk pindah bab tanpa mengganggu scroll vertikal
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    bookFrame.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+    }, { passive: true });
+
+    bookFrame.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+        if (dx < 0 && currentPage < PAGES.length - 1) {
+          renderPage(currentPage + 1, 1);
+        } else if (dx > 0 && currentPage > 0) {
+          renderPage(currentPage - 1, -1);
+        }
+      }
+    }, { passive: true });
+
+    modeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("warm-mode");
+      modeBtn.textContent = document.body.classList.contains("warm-mode")
+        ? "Kertas Malam"
+        : "Kertas Hangat";
+    });
+
+    fxBtn.addEventListener("click", () => {
+      fxEnabled = !fxEnabled;
+      fxBtn.textContent = fxEnabled ? "Cahaya: On" : "Cahaya: Off";
+    });
+
+    // Partikel kunang-kunang lembut di latar belakang
+    const canvas = document.getElementById("fireflyCanvas");
+    const ctx = canvas.getContext("2d");
+    let w = 0, h = 0, dpr = 1;
+
+    const dots = Array.from({ length: 26 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.2 + Math.random() * 2.2,
+      vx: (Math.random() - 0.5) * 0.00025,
+      vy: -0.00012 - Math.random() * 0.00022,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function resizeFx() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth || 360;
+      h = window.innerHeight || 640;
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawFx(time) {
+      ctx.clearRect(0, 0, w, h);
+      if (fxEnabled) {
+        for (const d of dots) {
+          d.x += d.vx;
+          d.y += d.vy;
+          if (d.y < -0.05) d.y = 1.05;
+          if (d.x < -0.05) d.x = 1.05;
+          if (d.x > 1.05) d.x = -0.05;
+
+          const alpha = 0.22 + 0.35 * (0.5 + 0.5 * Math.sin(time * 0.0018 + d.phase));
+          ctx.beginPath();
+          ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 224, 240, ${alpha.toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+      requestAnimationFrame(drawFx);
+    }
+
+    // Melodi bawaan lembut (Web Audio API)
+    let audioCtx = null;
+    let melodyTimer = null;
+    let isPlaying = false;
+    let noteIdx = 0;
+    const notes = [392.0, 493.88, 587.33, 659.25, 587.33, 440.0, 493.88, 329.63];
+
+    const playBtn = document.getElementById("playBtn");
+    const dockSub = document.getElementById("dockSub");
+    const dockState = document.getElementById("dockState");
+
+    function playSoftNote(freq) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.032, now + 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 1.65);
+    }
+
+    playBtn.addEventListener("click", async () => {
+      if (!isPlaying) {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") await audioCtx.resume();
+        isPlaying = true;
+        playBtn.textContent = "Ⅱ";
+        dockState.textContent = "ON";
+        dockSub.textContent = "Melodi lembut sedang diputar...";
+        playSoftNote(notes[noteIdx % notes.length]);
+        noteIdx++;
+        melodyTimer = setInterval(() => {
+          if (isPlaying) {
+            playSoftNote(notes[noteIdx % notes.length]);
+            noteIdx++;
+          }
+        }, 980);
+      } else {
+        isPlaying = false;
+        if (melodyTimer) clearInterval(melodyTimer);
+        playBtn.textContent = "▶";
+        dockState.textContent = "OFF";
+        dockSub.textContent = "Geser kiri/kanan buat pindah halaman";
+      }
+    });
+
+    window.addEventListener("resize", resizeFx);
+    resizeFx();
+    renderPage(0);
+    requestAnimationFrame(drawFx);
+  </script>
+</body>
+</html>
